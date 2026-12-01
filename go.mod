@@ -7,7 +7,7 @@ require (
 	github.com/eclipse/paho.mqtt.golang v1.5.2
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/mdp/qrterminal/v3 v3.2.1
-	go.mau.fi/whatsmeow v0.0.0-20261127144454-3fe87b230cba
+	go.mau.fi/whatsmeow v0.0.0-20261130232652-189ca997a8a8
 	google.golang.org/protobuf v1.36.12
 	modernc.org/sqlite v1.63.0
 )
