@@ -27,6 +27,8 @@ type EventHandler interface {
 	OnConnected(string)
 	OnDisconnected(string)
 	OnLoggedOut(string)
+	OnPairingRequired()
+	OnFailure(reason, message string)
 }
 
 type Client struct {
@@ -85,6 +87,9 @@ func (c *Client) Connect(ctx context.Context) error {
 			cancel()
 			return err
 		}
+		if h := c.handler; h != nil {
+			h.OnPairingRequired()
+		}
 		go c.consumeQR(qrCtx, ch)
 	}
 	return c.client.Connect()
@@ -108,18 +113,28 @@ func (c *Client) consumeQR(ctx context.Context, ch <-chan whatsmeow.QRChannelIte
 				return
 			case whatsmeow.QRChannelTimeout.Event:
 				c.log.Error("WhatsApp QR pairing timed out")
+				c.fail(model.ReasonQRTimeout, "WhatsApp QR pairing timed out; bridge is not paired")
 				return
 			case whatsmeow.QRChannelClientOutdated.Event:
 				c.log.Error("WhatsApp client is outdated")
+				c.fail(model.ReasonClientOutdated, "WhatsApp client is outdated; update the bridge image")
 				return
 			case whatsmeow.QRChannelEventError:
 				c.log.Error("WhatsApp pairing failed", "error", item.Error)
+				c.fail(model.ReasonPairingFailed, fmt.Sprintf("WhatsApp pairing failed: %v", item.Error))
 				return
 			default:
 				c.log.Warn("WhatsApp pairing ended", "event", item.Event)
+				c.fail(model.ReasonPairingFailed, "WhatsApp pairing ended unexpectedly: "+item.Event)
 				return
 			}
 		}
+	}
+}
+
+func (c *Client) fail(reason, message string) {
+	if handler := c.eventHandler(); handler != nil {
+		handler.OnFailure(reason, message)
 	}
 }
 
@@ -204,6 +219,9 @@ func (c *Client) handleEvent(raw any) {
 		if handler != nil {
 			handler.OnDisconnected("WhatsApp disconnected")
 		}
+	case *events.ClientOutdated:
+		c.log.Error("WhatsApp client is outdated")
+		c.fail(model.ReasonClientOutdated, "WhatsApp client is outdated; update the bridge image")
 	case *events.LoggedOut:
 		if handler != nil {
 			handler.OnLoggedOut("WhatsApp session logged out")

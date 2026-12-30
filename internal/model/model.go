@@ -9,9 +9,18 @@ const (
 	StateStarting     = "starting"
 	StateRegistered   = "registered"
 	StateConnecting   = "connecting"
+	StatePairing      = "pairing"
 	StateReady        = "ready"
 	StateDisconnected = "disconnected"
 	StateError        = "error"
+)
+
+// Reasons published in StatusEvent.Reason when State is "error".
+const (
+	ReasonClientOutdated = "client_outdated"
+	ReasonQRTimeout      = "qr_timeout"
+	ReasonPairingFailed  = "pairing_failed"
+	ReasonLoggedOut      = "logged_out"
 )
 
 const (
@@ -51,6 +60,7 @@ type StatusEvent struct {
 	Connected bool   `json:"connected"`
 	Phone     string `json:"phone"`
 	Message   string `json:"message,omitempty"`
+	Reason    string `json:"reason,omitempty"`
 }
 
 type DeliveryEvent struct {

@@ -13,6 +13,10 @@ type Server struct{ s *http.Server }
 func New(port int, r Readiness) *Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		if h, ok := r.(interface{ Healthy() bool }); ok && !h.Healthy() {
+			http.Error(w, "unhealthy", http.StatusServiceUnavailable)
+			return
+		}
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok\n"))
 	})
