@@ -73,3 +73,28 @@ func TestInvalidAndNotReadyExactlyOneError(t *testing.T) {
 		t.Fatalf("%+v", p.errs)
 	}
 }
+
+func TestFailureStatusIsPublishedAndUnhealthy(t *testing.T) {
+	for _, reason := range []string{model.ReasonClientOutdated, model.ReasonQRTimeout, model.ReasonPairingFailed} {
+		p := &fakePub{}
+		b := New(p, &fakeWA{}, fakeDL{}, slog.Default())
+		b.SetConnecting(context.Background())
+		b.OnPairingRequired()
+		if !b.Healthy() || b.Status().State != model.StatePairing {
+			t.Fatalf("pairing: %+v", b.Status())
+		}
+		b.OnFailure(reason, "failed")
+		got := p.status[len(p.status)-1]
+		if got.State != model.StateError || got.Connected || got.Reason != reason || got.Message == "" || b.Healthy() {
+			t.Fatalf("%s: %+v healthy=%v", reason, got, b.Healthy())
+		}
+		b.OnDisconnected("WhatsApp disconnected")
+		if b.Status().State != model.StateError {
+			t.Fatalf("%s: disconnect masked failure: %+v", reason, b.Status())
+		}
+		b.OnConnected("491701234567")
+		if !b.Healthy() || b.Status().State != model.StateReady {
+			t.Fatalf("%s: no recovery: %+v", reason, b.Status())
+		}
+	}
+}

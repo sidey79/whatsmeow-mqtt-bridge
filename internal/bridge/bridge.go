@@ -77,11 +77,26 @@ func (b *Bridge) Ready() bool { return b.pub.Connected() && b.wa.Ready() }
 func (b *Bridge) OnConnected(phone string) {
 	b.setStatus(context.Background(), model.StatusEvent{State: model.StateReady, Connected: true, Phone: phone})
 }
+
+// Healthy is false while the bridge is in a failure state that does not
+// recover on its own (client outdated, QR timeout, pairing failed, logged out).
+func (b *Bridge) Healthy() bool { return b.Status().State != model.StateError }
+func (b *Bridge) OnPairingRequired() {
+	b.setStatus(context.Background(), model.StatusEvent{State: model.StatePairing, Connected: false, Message: "Not paired: scan the QR code in WhatsApp > Linked devices"})
+}
+func (b *Bridge) OnFailure(reason, message string) {
+	b.setStatus(context.Background(), model.StatusEvent{State: model.StateError, Connected: false, Phone: b.wa.Phone(), Message: message, Reason: reason})
+}
 func (b *Bridge) OnDisconnected(message string) {
+	// Keep a failure state visible: follow-up disconnects after a rejected
+	// client must not mask the actual cause.
+	if !b.Healthy() {
+		return
+	}
 	b.setStatus(context.Background(), model.StatusEvent{State: model.StateDisconnected, Connected: false, Phone: b.wa.Phone(), Message: message})
 }
 func (b *Bridge) OnLoggedOut(message string) {
-	b.setStatus(context.Background(), model.StatusEvent{State: model.StateError, Connected: false, Phone: "", Message: message})
+	b.setStatus(context.Background(), model.StatusEvent{State: model.StateError, Connected: false, Phone: "", Message: message, Reason: model.ReasonLoggedOut})
 }
 func (b *Bridge) OnMessage(evt model.MessageEvent) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)

@@ -24,3 +24,16 @@ func TestEndpoints(t *testing.T) {
 		}
 	}
 }
+
+type unhealthy struct{ ready }
+
+func (unhealthy) Healthy() bool { return false }
+
+func TestHealthzFailsWhenUnhealthy(t *testing.T) {
+	s := New(3000, unhealthy{})
+	w := httptest.NewRecorder()
+	s.s.Handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	if w.Code != 503 {
+		t.Fatalf("%d", w.Code)
+	}
+}

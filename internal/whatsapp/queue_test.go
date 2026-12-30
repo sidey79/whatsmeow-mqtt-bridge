@@ -23,9 +23,11 @@ func (h *orderedHandler) OnMessage(evt model.MessageEvent) {
 	}
 	h.mu.Unlock()
 }
-func (*orderedHandler) OnConnected(string)    {}
-func (*orderedHandler) OnDisconnected(string) {}
-func (*orderedHandler) OnLoggedOut(string)    {}
+func (*orderedHandler) OnConnected(string)       {}
+func (*orderedHandler) OnDisconnected(string)    {}
+func (*orderedHandler) OnLoggedOut(string)       {}
+func (*orderedHandler) OnPairingRequired()       {}
+func (*orderedHandler) OnFailure(string, string) {}
 
 func TestMessageWorkerPreservesOrder(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
