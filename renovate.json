@@ -27,6 +27,32 @@
         "patch"
       ],
       "automerge": true
+    },
+    {
+      "description": "whatsmeow-Updates heben die Patch-Version an, damit ein neuer Versions-Tag veroeffentlicht wird",
+      "matchPackageNames": [
+        "go.mau.fi/whatsmeow"
+      ],
+      "bumpVersions": [
+        {
+          "name": "version",
+          "filePatterns": ["VERSION"],
+          "matchStrings": ["^(?<version>\\d+\\.\\d+\\.\\d+)"],
+          "bumpType": "patch"
+        },
+        {
+          "name": "readme-image",
+          "filePatterns": ["README.md"],
+          "matchStrings": ["\\nghcr\\.io/sidey79/whatsmeow-mqtt-bridge:(?<version>\\d+\\.\\d+\\.\\d+)"],
+          "bumpType": "patch"
+        },
+        {
+          "name": "readme-compose",
+          "filePatterns": ["README.md"],
+          "matchStrings": ["image: ghcr\\.io/sidey79/whatsmeow-mqtt-bridge:(?<version>\\d+\\.\\d+\\.\\d+)"],
+          "bumpType": "patch"
+        }
+      ]
     }
   ]
 }
